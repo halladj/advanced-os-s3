@@ -1,13 +1,20 @@
 package main
 
-import (
-	"fmt"
-)
+import "fmt"
+
+var counter int = 0
+
+func increment() {
+	counter++
+	fmt.Println(counter)
+	//TODO: use WaitGroup to indicate go-routine end.
+}
 
 func main() {
-	go func() {
-		for i := 0; i < 3; i++ {
-			fmt.Println("Random Processing ...")
-		}
-	}()
+	for range 100 {
+		// TODO: use WaitGroup to indicate begining of a goroutine.
+		go increment()
+	}
+
+	//TODO: use waitGroup to wait on all go-routines.
 }
