@@ -2,21 +2,23 @@ package main
 
 import (
 	"fmt"
+	"sync"
 )
 
 var counter int = 0
+var wg sync.WaitGroup
 
 func increment() {
 	counter++
-	//TODO: use WaitGroup to indicate go-routine end.
+	wg.Done()
 }
 
 func main() {
 	for range 500 {
-		// TODO: use WaitGroup to indicate begining of a goroutine.
+		wg.Add(1)
 		go increment()
 	}
 
-	//TODO: use waitGroup to wait on all go-routines.
+	wg.Wait()
 	fmt.Println(counter)
 }
