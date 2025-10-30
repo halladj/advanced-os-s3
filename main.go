@@ -11,3 +11,8 @@ func main() {
 		}
 	}()
 }
+
+////// Additional info////////////////////////
+// 1. what are anonymous functions !        //
+// 2. defer key-word.                       //
+//////////////////////////////////////////////
