@@ -1,0 +1,112 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage{minted}
+\usepackage{geometry}
+\usepackage{parskip}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{setspace}
+\usepackage{hyperref}
+
+\geometry{margin=2.5cm}
+\setstretch{1.2}
+
+\title{Concurrency in Go: Race Conditions and Synchronization}
+\author{Programming in Go -- Practical Exercise}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{Objective}
+In this exercise, you will explore one of the most common problems in concurrent programming: \textbf{race conditions}.  
+You will run a small banking simulation that exhibits incorrect behavior due to unsynchronized access to shared data.
+
+\section*{Task 1 -- Observe the Race Condition}
+
+Run the following Go program several times:
+
+\begin{minted}[fontsize=\small,linenos]{go}
+package main
+
+import (
+    "fmt"
+    "math/rand"
+    "time"
+)
+
+type Bank struct {
+    Balance int
+}
+
+func (b *Bank) Deposit(amount int) {
+    time.Sleep(time.Duration(rand.Intn(5)) * time.Millisecond)
+    b.Balance += amount
+}
+
+func (b *Bank) Withdraw(amount int) {
+    time.Sleep(time.Duration(rand.Intn(5)) * time.Millisecond)
+    if b.Balance >= amount {
+        b.Balance -= amount
+    }
+}
+
+func main() {
+    bank := &Bank{Balance: 100}
+
+    for i := 0; i < 500; i++ {
+        go bank.Deposit(10)
+        go bank.Withdraw(10)
+    }
+
+    // TODO: remove this Sleep and use a WaitGroup instead
+    time.Sleep(2 * time.Second)
+
+    fmt.Println("🏁 Final balance (no protection):", bank.Balance)
+}
+\end{minted}
+
+\subsection*{Questions}
+
+\begin{enumerate}
+    \item Run the code multiple times. Does the final balance remain consistent?
+    \item Why does the result vary from one execution to another?
+    \item What is a \texttt{data race}? How can you detect it in Go?
+    \item Execute the program using the race detector:
+    \begin{minted}[fontsize=\small]{bash}
+    go run -race main.go
+    \end{minted}
+    What does the output show?
+\end{enumerate}
+
+\section*{Task 2 -- Properly Waiting for Goroutines}
+
+Replace the \texttt{time.Sleep} with a \texttt{sync.WaitGroup} to properly wait for all goroutines to complete.
+
+\textbf{Hint:}
+\begin{itemize}
+    \item Create a \texttt{sync.WaitGroup}.
+    \item Call \texttt{wg.Add(2)} before starting each pair of goroutines.
+    \item Use \texttt{defer wg.Done()} in each goroutine.
+    \item Call \texttt{wg.Wait()} instead of \texttt{time.Sleep(...)}.
+\end{itemize}
+
+\section*{Task 3 -- Protect the Shared Resource}
+
+Once the program reliably waits for all goroutines:
+\begin{enumerate}
+    \item Add a \texttt{sync.Mutex} field inside the \texttt{Bank} struct.
+    \item Use \texttt{Lock()} and \texttt{Unlock()} around every access to \texttt{Balance}.
+    \item Re-run the program multiple times and compare the output.
+\end{enumerate}
+
+\subsection*{Expected Outcome}
+With proper synchronization, the final balance should always return to its initial value, regardless of the number of concurrent operations.
+
+\section*{Discussion}
+\begin{itemize}
+    \item Why is it dangerous to modify shared memory without synchronization?
+    \item Can you think of other real-world scenarios where race conditions might appear?
+\end{itemize}
+
+\end{document}
+
